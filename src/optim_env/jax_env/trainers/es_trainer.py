@@ -12,8 +12,10 @@ from lerna.core.hydra_config import HydraConfig
 from evosax.algorithms.distribution_based.base import DistributionBasedAlgorithm
 from evosax.algorithms.population_based.base import PopulationBasedAlgorithm
 from jax.flatten_util import ravel_pytree
-from optim_env.utils.metrics import accuracy
-from optim_env.utils.checkpointing import save_checkpoint
+from optim_env.utils.metrics import accuracy, top5_accuracy
+from optim_env.utils.sharding import DataParallel
+from flax.serialization import from_state_dict
+from optim_env.utils.checkpointing import save_checkpoint, save_resume, load_resume
 
 class ESTrainer:
     """Trains a model with an evosax evolution strategy. One update per generation, no
@@ -29,11 +31,14 @@ class ESTrainer:
         self.key = jax.random.PRNGKey(cfg.seed)
 
         self.logger.info(jax.devices())
+        self.dp = DataParallel()
 
         self.logger.info(" => Creating dataset ...")
         self.prepare_dataset()
         self.logger.info(" => Creating model ...")
         self.prepare_model()
+        if self.streaming:
+            self.state = self.dp.replicate(self.state)
         self.logger.info(" => Creating loss fn ...")
         self.prepare_loss_fn()
         self.logger.info(" => Compiling JIT functions ...")
@@ -45,6 +50,8 @@ class ESTrainer:
         """key -> (X, y) for one generation."""
         # The whole population is scored at once (vmap); for images or text the full
         # training set won't fit in GPU memory, hence fitness_batch_size.
+        if self.streaming:
+            return None  # train_step gets each batch from the loader instead
         fitness_batch_size = self.cfg.get("fitness_batch_size", None)
         n_train = self.train_X.shape[0]
         if fitness_batch_size is None or fitness_batch_size >= n_train:
@@ -73,9 +80,10 @@ class ESTrainer:
             pred = self.model.apply(params, X, deterministic=True)
             return self.loss_fn(pred, y)
 
-        def train_step(key, state):
+        def train_step(key, state, X=None, y=None):
             key, key_ask, key_tell, key_batch = jax.random.split(key, 4)
-            X, y = sample_batch(key_batch)
+            if X is None:  # streaming datasets pass the batch in instead
+                X, y = sample_batch(key_batch)
 
             population, state = self.strategy.ask(
                 key_ask,
@@ -100,8 +108,10 @@ class ESTrainer:
 
     def fit(self):
         self.curve = []  # [generation, val loss, val accuracy], one row per evaluation
-        for self.gen in range(self.cfg.generations):
-            self.key, self.state, fitness = self.train_step(self.key, self.state)
+        first = self._resume()
+        for self.gen in range(first, self.cfg.generations):
+            batch = self.dp.put_batch(next(self.train_batches)) if self.streaming else ()
+            self.key, self.state, fitness = self.train_step(self.key, self.state, *batch)
             fitness_min = float(fitness.min())
             fitness_mean = float(fitness.mean())
             self.writer.add_scalar(
@@ -121,10 +131,12 @@ class ESTrainer:
             # The last generation is checked too, so its weights can become the checkpoint.
             if self.gen % self.cfg.get("eval_every_gen", 10) == 0 or self.gen == self.cfg.generations - 1:
                 params = self._get_current_params(self.state)
-                val_loss, val_acc = self.evaluate(params)
+                val_loss, val_acc, val_top5 = self.evaluate(params)
                 self.writer.add_scalar("val/loss", val_loss, self.gen)
                 if val_acc is not None:
                     self.writer.add_scalar("val/accuracy", val_acc, self.gen)
+                if val_top5 is not None:
+                    self.writer.add_scalar("val/top5_accuracy", val_top5, self.gen)
                 
                 self.curve.append([self.gen, val_loss, val_acc])
                 self.logger.info(f"Generation {self.gen} | val loss={val_loss:.4f}" + (f" accuracy={val_acc:.4f}" if val_acc is not None else ""))
@@ -137,6 +149,10 @@ class ESTrainer:
                     self.best_fitness = float("inf") if math.isnan(val_loss) else val_loss
                     self.best_params = params
                     self.logger.info(f"Generation {self.gen} | New best val loss: {val_loss:.4f}")
+                    if self.streaming and self.cfg.get("save_checkpoint", True):
+                        # Long runs: saved as it improves, so a crash keeps the best so far.
+                        save_checkpoint(self.unravel_fn(params), os.path.join(self.cfg.save_path, "best_model.msgpack"))
+                self._save_resume()
 
         # HPO trials skip it: they only need the val loss, and big models fill the disk.
         if self.cfg.get("save_checkpoint", True):
@@ -148,24 +164,60 @@ class ESTrainer:
         metrics_path = os.path.join(self.cfg.save_path, "metrics.json")
         with open(metrics_path, "w") as f:
             json.dump({"best_val_loss": self.best_fitness, "generations": self.cfg.generations, "curve": self.curve}, f)
+        if os.path.exists(self.resume_path):
+            os.remove(self.resume_path)  # finished; metrics.json marks it done
 
         self.writer.close()
+
+    @property
+    def resume_path(self):
+        return os.path.join(self.cfg.save_path, "resume.msgpack")
+
+    def _save_resume(self):
+        if self.cfg.get("save_checkpoint", True) and self.cfg.get("resume", True):
+            save_resume(self.resume_path, {
+                "state": self.state, "key": self.key, "gen": self.gen + 1, "best_params": self.best_params,
+                "best_fitness": self.best_fitness, "curve": json.dumps(self.curve),
+            })
+
+    def _resume(self):
+        """Restores the last resume point (saved at each evaluation); returns the first
+        generation to run."""
+        raw = load_resume(self.resume_path) if self.cfg.get("save_checkpoint", True) and self.cfg.get("resume", True) else None
+        if raw is None:
+            return 0
+        self.state = from_state_dict(self.state, raw["state"])
+        if self.streaming:
+            self.state = self.dp.replicate(self.state)
+        self.key, self.best_params = jnp.asarray(raw["key"]), jnp.asarray(raw["best_params"])
+        self.best_fitness, self.curve = float(raw["best_fitness"]), json.loads(raw["curve"])
+        first = int(raw["gen"])
+        if self.streaming:
+            # Not the exact batch position, but a fresh shuffle instead of replaying epoch 0.
+            self.train_ds.epoch = first // len(self.train_ds) + 1
+        self.logger.info(f"Resuming from {self.resume_path} at generation {first}")
+        return first
 
     def evaluate(self, params_flat):
         # eval_batch_size: rows per forward pass, for models whose activations on the whole
         # validation set don't fit in memory. The loss is the row-weighted mean of the batches.
-        step = self.cfg.get("eval_batch_size") or len(self.val_y)
-        parts = [self.eval_step(params_flat, self.val_X[i:i + step], self.val_y[i:i + step])
-                 for i in range(0, len(self.val_y), step)]
-        val_loss = sum(loss * len(lg) for loss, lg in parts) / len(self.val_y)
-        logits = jnp.concatenate([lg for _, lg in parts])
-
-        val_acc = None
-        is_classification = self.cfg.dataset.num_classes and self.cfg.dataset.num_classes > 0
-        if is_classification and (self.val_y.ndim == 1 or (self.val_y.ndim == 2 and self.val_y.shape[1] > 1)):
-             val_acc = float(accuracy(logits, self.val_y))
-
-        return float(val_loss), val_acc
+        if self.streaming:
+            batches = (self.dp.put_batch(b) for b in self.val_loader)
+        else:
+            step = self.cfg.get("eval_batch_size") or len(self.val_y)
+            batches = ((self.val_X[i:i + step], self.val_y[i:i + step]) for i in range(0, len(self.val_y), step))
+        # Row-weighted means over batches.
+        n, val_loss, val_acc, val_top5 = 0, 0.0, None, None
+        num_classes = self.cfg.dataset.num_classes or 0
+        for X, y in batches:
+            loss, logits = self.eval_step(params_flat, X, y)
+            n, val_loss = n + len(y), val_loss + loss * len(y)
+            if num_classes > 0 and (y.ndim == 1 or (y.ndim == 2 and y.shape[1] > 1)):
+                val_acc = (val_acc or 0.0) + accuracy(logits, y) * len(y)
+                if y.ndim == 1 and num_classes > 5:
+                    val_top5 = (val_top5 or 0.0) + top5_accuracy(logits, y) * len(y)
+        mean = lambda total: None if total is None else float(total / n)
+        return mean(val_loss), mean(val_acc), mean(val_top5)
 
     def _get_current_params(self, state):
         """The candidate `fit` validates: the search mean for distribution-based
@@ -177,6 +229,15 @@ class ESTrainer:
     def prepare_dataset(self):
         dataset_manager = instantiate(self.cfg.dataset)
         self.train_ds = dataset_manager.get_train_ds()
+        self.streaming = getattr(dataset_manager, "streaming", False)
+        if self.streaming:
+            # Too big for GPU memory: each generation takes the loader's next batch instead.
+            def forever(loader):
+                while True:
+                    yield from loader
+            self.train_batches = forever(dataset_manager.get_train_loader(self.train_ds))
+            self.val_loader = dataset_manager.get_val_loader(dataset_manager.get_val_ds())
+            return
         # Device arrays: the jitted train_step indexes them with a traced index.
         self.train_X = jnp.asarray(self.train_ds.X)
         self.train_y = jnp.asarray(self.train_ds.y)
@@ -187,7 +248,7 @@ class ESTrainer:
     def _init_solution(self):
         """Builds self.model and self.unravel_fn; returns the initial weights as one vector."""
         self.model = instantiate(self.cfg.model)
-        dummy_x = jnp.zeros((1, self.train_ds.X.shape[1]))
+        dummy_x = jnp.zeros((1, *self.train_ds.input_shape))
         self.key, init_key = jax.random.split(self.key)
         solution, self.unravel_fn = ravel_pytree(self.model.init(init_key, dummy_x))
         return solution

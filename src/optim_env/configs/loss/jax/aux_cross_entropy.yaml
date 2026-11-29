@@ -1,0 +1,3 @@
+# Cross-entropy plus 0.3x each auxiliary classifier's (GoogLeNet training).
+_target_: optim_env.utils.loss.aux_cross_entropy_loss
+_call_: false

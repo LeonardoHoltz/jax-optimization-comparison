@@ -1,0 +1,3 @@
+_target_: optim_env.jax_env.models.googlenet.GoogLeNet
+dout: ${dataset.num_classes}
+aux_logits: true

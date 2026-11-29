@@ -1,0 +1,11 @@
+# GoogLeNet's solver. Paper (Szegedy et al. 2014, Sec. 6): momentum 0.9, learning rate
+# cut 4% every 8 epochs. The paper leaves out the rest; base lr 0.01, weight decay 2e-4
+# and batch 32 come from BVLC Caffe's reproduction (models/bvlc_googlenet/solver.prototxt).
+_target_: optim_env.utils.optim.step_decay_sgd
+learning_rate: ${learning_rate}
+momentum: 0.9
+weight_decay: ${weight_decay}
+decay_rate: 0.96
+decay_every_epochs: 8
+train_size: ${dataset.train_size}
+batch_size: ${dataset.batch_size}

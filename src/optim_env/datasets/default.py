@@ -105,6 +105,7 @@ class XYDataset(Dataset):
     def __init__(self, X, y):
         self.X = X
         self.y = y
+        self.input_shape = X.shape[1:]  # one example's shape, for model init
     def __len__(self):
         return len(self.X)
     def __getitem__(self, idx):
