@@ -1,7 +1,6 @@
 from lerna.utils import instantiate
 import jax
 import jax.numpy as jnp
-import numpy as np
 from flax.training import train_state
 import math
 import time
@@ -106,19 +105,21 @@ class SGDTrainer(BaseTrainer):
         return evaluate_batches(lambda X, y: self.eval_step(self.state, X, y), batches, self.num_classes)
     
     def run_train_epoch(self):
-        losses = []
-        for x, y in self.train_loader:
+        every = max(1, len(self.train_loader) // 100)  # about 100 tensorboard points per epoch
+        total, logged = 0.0, []
+        for i, (x, y) in enumerate(self.train_loader):
             x, y = self.dp.put_batch((x, y))
             self.rng, dropout_rng = jax.random.split(self.rng)
             self.state, loss = self.train_step(self.state, x, y, dropout_rng)
-            losses.append(loss)
-        # Pulled to the host once per epoch, not per step: a float() inside the loop would
-        # make the CPU wait for the GPU every step and lose JAX's async dispatch.
-        losses = np.asarray(jnp.stack(losses))
+            total = total + loss
+            if i % every == 0:
+                logged.append((i, loss))
+        # Read back once per epoch, not per step: a float() inside the loop would make the
+        # CPU wait for the GPU every step and lose JAX's async dispatch.
         first_step = self.epoch * len(self.train_loader)
-        for i, loss_value in enumerate(losses):
-            self.writer.add_scalar("train/loss_step", float(loss_value), first_step + i)
-        return losses.mean()
+        for j, loss in logged:
+            self.writer.add_scalar("train/loss_step", float(loss), first_step + j)
+        return total / (i + 1)
 
     def prepare_dataset(self):
         dataset_manager = instantiate(self.cfg.dataset)

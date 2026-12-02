@@ -18,7 +18,3 @@ def aux_cross_entropy_loss(pred, y, aux_weight=0.3):
         return cross_entropy_loss(pred, y)
     main, *aux = pred
     return cross_entropy_loss(main, y) + aux_weight * sum(cross_entropy_loss(a, y) for a in aux)
-
-def binary_cross_entropy_loss(logits, y):
-    loss = optax.sigmoid_binary_cross_entropy(logits, y)
-    return jnp.mean(loss)

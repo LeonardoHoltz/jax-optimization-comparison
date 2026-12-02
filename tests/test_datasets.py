@@ -132,3 +132,16 @@ def test_tabm_download_refuses_paths_outside_root(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="unsafe"):
         huggingface.download(["california"], tmp_path / "out")
     assert not (tmp_path / "evil.txt").exists()
+
+
+def test_tabm_datamodule_refuses_to_resplit_when_val_is_missing(tmp_path):
+    # Re-splitting would pool the test rows into train and val.
+    ds_dir = tmp_path / "microsoft"
+    ds_dir.mkdir()
+    rng = np.random.default_rng(0)
+    for split, n in (("train", 6), ("test", 2)):
+        np.save(ds_dir / f"X_num_{split}.npy", rng.normal(size=(n, 3)).astype(np.float32))
+        np.save(ds_dir / f"Y_{split}.npy", rng.normal(size=(n,)).astype(np.float32))
+    with pytest.raises(FileNotFoundError, match="Y_val.npy"):
+        TabMDataModule(name="microsoft", num_features=3, num_classes=0, root=tmp_path,
+                       val_split=0.2, batch_size=2, seed=0)

@@ -4,10 +4,15 @@ import os
 
 import jax
 from lerna.core.hydra_config import HydraConfig
+from omegaconf import OmegaConf
 from torch.utils.tensorboard import SummaryWriter
 
 from optim_env.utils.checkpointing import load_resume, save_checkpoint, save_resume
 from optim_env.utils.sharding import DataParallel
+
+
+# Settings a resumed run may change: budget, eval cadence and where it runs.
+RESUMABLE_CHANGES = ("generations", "epochs", "eval_every_gen", "gpus", "resume")
 
 
 class BaseTrainer:
@@ -31,12 +36,22 @@ class BaseTrainer:
     def resume_path(self):
         return os.path.join(self.cfg.save_path, "resume.msgpack")
 
+    def _settings(self):
+        cfg = OmegaConf.to_container(self.cfg, resolve=True)
+        return json.dumps({k: v for k, v in cfg.items() if k not in RESUMABLE_CHANGES}, sort_keys=True)
+
     def read_resume(self):
-        return load_resume(self.resume_path) if self.persist and self.cfg.get("resume", True) else None
+        if not (self.persist and self.cfg.get("resume", True)):
+            return None
+        raw = load_resume(self.resume_path)
+        if raw is not None and raw.get("settings", self._settings()) != self._settings():
+            raise RuntimeError(f"{self.resume_path} was saved with different settings. Delete it to start "
+                               "over, or pass resume=false.")
+        return raw
 
     def write_resume(self, parts):
         if self.persist and self.cfg.get("resume", True):
-            save_resume(self.resume_path, parts)
+            save_resume(self.resume_path, {**parts, "settings": self._settings()})
 
     def save_best(self, model):
         if self.persist:

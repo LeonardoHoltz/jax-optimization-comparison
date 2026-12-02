@@ -12,7 +12,3 @@ def l2_loss(pred, y):
 
 def cross_entropy_loss(logits, y):
     return F.cross_entropy(logits, y.long())
-
-
-def binary_cross_entropy_loss(logits, y):
-    return F.binary_cross_entropy_with_logits(logits, y.float())

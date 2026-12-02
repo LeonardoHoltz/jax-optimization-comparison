@@ -190,6 +190,8 @@ class ESTrainer(BaseTrainer):
             self.train_batches = forever(dataset_manager.get_train_loader(self.train_ds))
             self.val_loader = dataset_manager.get_val_loader(dataset_manager.get_val_ds())
             return
+        if self.dp.n > 1:
+            self.logger.warning(f"{self.dp.n} GPUs visible, but in-memory ES runs on the first one only")
         # Device arrays: the jitted train_step indexes them with a traced index.
         self.train_X = jnp.asarray(self.train_ds.X)
         self.train_y = jnp.asarray(self.train_ds.y)

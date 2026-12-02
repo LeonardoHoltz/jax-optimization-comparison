@@ -37,6 +37,9 @@ class TabMDataModule(DataModule):
             )
 
         per_split = self._load_raw(ds_dir)
+        if not {"train", "val"} <= per_split.keys():
+            # DataModule.split() would re-split the pooled rows, test rows included.
+            raise FileNotFoundError(f"TabM dataset '{self.name}' needs Y_train.npy and Y_val.npy in {ds_dir}")
 
         for split, (X, y) in per_split.items():
             y = y.astype(np.int32) if self.num_classes > 0 else y.astype(np.float32)

@@ -53,6 +53,9 @@ class EggrollTrainer(EstimatorTrainer):
 
     def prepare_model(self):
         super().prepare_model()
+        if self.cfg.optimizer.population_size % 2:
+            self.cfg.optimizer.population_size -= 1  # members come in ± pairs
+            self.logger.warning(f"EGGROLL needs an even population; using {self.cfg.optimizer.population_size}")
         # Weight-space noise, matched to the model's own weight scale like ESTrainer's.
         self.sigma = float(jnp.std(self.state[0])) * float(self.cfg.get("init_std_multiplier", 1.0))
         self.logger.info(f"EGGROLL sigma={self.sigma:.6g} rank={self.cfg.optimizer.rank}")

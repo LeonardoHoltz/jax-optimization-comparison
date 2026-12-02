@@ -73,3 +73,29 @@ def test_eval_batch_size_gives_the_same_val_loss(tmp_path):
     whole = trainer.evaluate(params)
     trainer.cfg.eval_batch_size = 3  # batches of 3, 3 and 2
     assert trainer.evaluate(params)[0] == pytest.approx(whole[0], rel=1e-6)
+
+
+def test_resumed_run_ends_where_an_uninterrupted_one_does(tmp_path, monkeypatch):
+    full = make_trainer("Sep_CMA_ES", tmp_path / "full", generations=20)
+    full.fit()
+
+    first = make_trainer("Sep_CMA_ES", tmp_path / "split", generations=10)
+    monkeypatch.setattr(first, "finish", lambda *a: None)  # a crash: the resume point stays
+    first.fit()
+    assert (tmp_path / "split" / "resume.msgpack").exists()
+    second = make_trainer("Sep_CMA_ES", tmp_path / "split", generations=20)  # budget may change
+    second.fit()
+
+    read = lambda d: json.loads((tmp_path / d / "metrics.json").read_text())
+    assert read("split") == read("full")
+    assert not (tmp_path / "split" / "resume.msgpack").exists()
+
+
+def test_resume_refuses_a_point_saved_with_other_settings(tmp_path, monkeypatch):
+    first = make_trainer("Sep_CMA_ES", tmp_path, generations=4)
+    monkeypatch.setattr(first, "finish", lambda *a: None)
+    first.fit()
+    changed = make_trainer("Sep_CMA_ES", tmp_path, generations=4)
+    changed.cfg.init_std_multiplier = 2.0
+    with pytest.raises(RuntimeError, match="different settings"):
+        changed.fit()

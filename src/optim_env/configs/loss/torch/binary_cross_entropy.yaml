@@ -1,3 +1,0 @@
-# Explained in optim-env notes, "Configs: losses": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-losses
-_target_: optim_env.torch_env.utils.loss.binary_cross_entropy_loss
-_call_: false
