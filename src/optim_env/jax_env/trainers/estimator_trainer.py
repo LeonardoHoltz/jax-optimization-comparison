@@ -33,9 +33,10 @@ class EstimatorTrainer(ESTrainer):
             key, key_batch, key_noise = jax.random.split(key, 3)
             if X is None:  # streaming datasets pass the batch in instead
                 X, y = sample_batch(key_batch)
+            center_loss = self._eval_step(solution, X, y)[0]  # see ESTrainer
             grad, losses = self._estimate(self.unravel_fn(solution), key_noise, X, y)
             updates, opt_state = self.optimizer.update(ravel_pytree(grad)[0], opt_state, solution)
-            return key, (optax.apply_updates(solution, updates), opt_state), losses
+            return key, (optax.apply_updates(solution, updates), opt_state), losses, center_loss
 
         self.train_step = jax.jit(train_step)
         self.eval_step = jax.jit(self._eval_step)
@@ -92,8 +93,7 @@ class EggrollTrainer(EstimatorTrainer):
             score = lambda e: self._member_loss(params, e, scale, X, y)
             return jax.lax.map(score, noise, batch_size=chunk) if chunk else jax.vmap(score)(noise)
         plus, minus = member_losses(self.sigma), member_losses(-self.sigma)
-        # Centered ranks and Σ f̃ᵢεᵢ/(Nσ), as evosax's Open_ES does, so the two differ only
-        # in the noise. Raw loss differences went NaN at learning rates Open_ES handles.
+        # Centered ranks and Σ f̃ᵢεᵢ/(Nσ), as evosax's Open_ES does, so the two differ only in the noise.
         shaped = centered_rank_fitness_shaping_fn(None, jnp.concatenate([plus, minus]), None, None)
         d = (shaped[:pairs] - shaped[pairs:]) / (2 * pairs * self.sigma)
         grad = {

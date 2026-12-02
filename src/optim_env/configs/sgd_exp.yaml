@@ -1,3 +1,4 @@
+# Explained in optim-env notes, "Configs: experiments": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-experiments
 framework: jax
 method: SGD
 seed: 42
@@ -13,4 +14,3 @@ defaults:
   - optimizer: jax/adam
   - loss: jax/cross_entropy
   - _self_
-# It is recommended to sweep parameters through the scripts or command line

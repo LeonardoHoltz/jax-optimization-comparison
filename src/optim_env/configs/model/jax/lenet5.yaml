@@ -1,2 +1,3 @@
+# Explained in optim-env notes, "Configs: models": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-models
 _target_: optim_env.jax_env.models.cnn.LeNet5
 dout: ${max:${dataset.num_classes},1}

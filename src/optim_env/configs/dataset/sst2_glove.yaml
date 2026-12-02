@@ -1,4 +1,4 @@
-# Mean GloVe vector per text, for the linear "simple" model.
+# Explained in optim-env notes, "Configs: datasets": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-datasets
 _target_: optim_env.datasets.text.TextDataModule
 name: sst2
 features: glove_mean

@@ -76,7 +76,7 @@ def test_gradient_estimate_points_along_the_true_gradient(tmp_path, algorithm, o
 @pytest.mark.parametrize("algorithm", ["EGGROLL", "DUST"])
 def test_training_lowers_val_loss_and_saves_the_picked_checkpoint(tmp_path, algorithm):
     trainer = make_trainer(algorithm, tmp_path, lr=0.05, generations=100)
-    start_val_loss, _ = trainer.evaluate(trainer.state[0])
+    start_val_loss = trainer.evaluate(trainer.state[0])[0]
     trainer.fit()
 
     metrics = json.loads((tmp_path / "metrics.json").read_text())

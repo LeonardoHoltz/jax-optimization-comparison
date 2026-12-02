@@ -17,6 +17,7 @@ class SGDTrainer:
     # get_train_loader/get_val_loader yield torch tensors.
     def __init__(self, cfg):
         self.cfg = cfg
+        self.num_classes = cfg.dataset.num_classes  # 0 for regression
         self.logger = logging.getLogger(cfg.exp_name)
         output_log_dir = HydraConfig.get().runtime.output_dir
         self.writer = SummaryWriter(output_log_dir)
@@ -102,7 +103,7 @@ class SGDTrainer:
         acc_sum = 0.0
         n = 0
         n_acc = 0
-        is_classification = self.cfg.dataset.num_classes and self.cfg.dataset.num_classes > 0
+        is_classification = self.num_classes and self.num_classes > 0
         with torch.no_grad():
             for x, y in self.val_loader:
                 x, y = x.to(self.device), y.to(self.device)

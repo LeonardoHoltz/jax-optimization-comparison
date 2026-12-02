@@ -1,5 +1,4 @@
-# Published test scores the study's "paper" models try to reproduce. Tabular targets
-# live in tabm_mlp.json (written by optim_env.prepare_dataset.tabm_references).
+# Explained in optim-env notes, "Configs: references": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-references
 mnist:
   model: LeNet-5
   metric: accuracy

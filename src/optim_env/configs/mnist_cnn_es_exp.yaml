@@ -1,5 +1,4 @@
-# MNIST CNN trained by evosax. fitness_batch_size is required: the full 50K-image
-# training set times the population doesn't fit in GPU memory.
+# Explained in optim-env notes, "Configs: experiments": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-experiments
 framework: jax
 method: NE
 seed: 0

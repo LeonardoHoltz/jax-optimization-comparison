@@ -1,14 +1,9 @@
-# California MLP trained by evosax instead of gradient descent. Defaults to sep_cma_es:
-# full CMA-ES would need a ~220 GB covariance matrix for this 235K-parameter model.
+# Explained in optim-env notes, "Configs: experiments": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-experiments
 framework: jax
 method: NE
 seed: 0
 generations: 300
 eval_every_gen: 10
-# Hyperparameter-optimization hooks (see ESTrainer.prepare_model / tools/hpo.py). Defaults
-# below reproduce the plain, non-HPO behavior: init_std_multiplier=1.0 keeps the
-# model-matched scale as-is, and es_learning_rate=1e-3 matches evosax's own default for
-# algorithms with an internal optimizer (Open_ES, PGPE, SNES, ARS; ignored otherwise).
 init_std_multiplier: 1.0
 es_learning_rate: 0.001
 
@@ -20,4 +15,3 @@ defaults:
   - optimizer: jax/sep_cma_es
   - loss: jax/mse
   - _self_
-# It is recommended to sweep parameters through the scripts or command line

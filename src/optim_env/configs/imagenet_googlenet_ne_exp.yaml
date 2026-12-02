@@ -1,17 +1,12 @@
-# GoogLeNet on ImageNet trained forward-only. SNES by default; the others with
-#   optimizer=jax/eggroll   or   optimizer=jax/dust
-#   pixi run python src/optim_env/tools/train.py --config-name imagenet_googlenet_ne_exp \
-#       dataset.root=/abs/path/imagenet-1k optimizer=jax/dust gpus=[0,1]
-# Each generation scores the population on one batch of dataset.batch_size images.
-# Untuned starting values: es_learning_rate, population and sigma need HPO at this scale.
+# Explained in optim-env notes, "Training setups": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#setups
 framework: jax
 method: NE
 seed: 0
 generations: 200000
-eval_every_gen: 2000    # one pass over the 50K val images each time
+eval_every_gen: 2000
 init_std_multiplier: 1.0
-es_learning_rate: 0.001
-population_chunk: 8     # members (EGGROLL: pairs) run at once; lower it on GPU OOM
+es_learning_rate: 0.05
+population_chunk: 8
 
 defaults:
   - base/run_layout
@@ -25,4 +20,4 @@ defaults:
 dataset:
   batch_size: 128
 model:
-  aux_logits: false     # no backprop, so no use for the auxiliary classifiers
+  aux_logits: false

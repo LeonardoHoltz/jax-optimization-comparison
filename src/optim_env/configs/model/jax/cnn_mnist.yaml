@@ -1,6 +1,4 @@
-# Small conv stack (~20K parameters). Deliberately far smaller than the tabular MLP
-# because the same architecture is also searched by evolutionary strategies, whose
-# performance degrades sharply with parameter count.
+# Explained in optim-env notes, "Configs: models": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-models
 _target_: optim_env.jax_env.models.cnn.CNN
 input_shape: [28, 28, 1]
 features: [16, 32]

@@ -1,4 +1,4 @@
-# TabM paper preprocessing (noisy-quantile numeric features) and batch size.
+# Explained in optim-env notes, "Configs: datasets": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-datasets
 _target_: optim_env.datasets.tabm.TabMDataModule
 name: house
 num_features: 16

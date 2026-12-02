@@ -61,8 +61,8 @@ def test_population_chunk_scores_the_same_as_one_vmap(tmp_path):
     whole, chunked = make_trainer("Open_ES", tmp_path / "a"), make_trainer("Open_ES", tmp_path / "b")
     chunked.cfg.population_chunk = 3  # 8 members: chunks of 3, 3 and 2
     chunked._compile()
-    _, state_a, fitness_a = whole.train_step(whole.key, whole.state)
-    _, state_b, fitness_b = chunked.train_step(chunked.key, chunked.state)
+    _, state_a, fitness_a, _ = whole.train_step(whole.key, whole.state)
+    _, state_b, fitness_b, _ = chunked.train_step(chunked.key, chunked.state)
     np.testing.assert_allclose(fitness_a, fitness_b, rtol=1e-6)
     np.testing.assert_allclose(state_a.mean, state_b.mean, rtol=1e-6)
 

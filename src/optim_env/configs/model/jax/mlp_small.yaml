@@ -1,4 +1,4 @@
-# The study's "simple" tabular model: two hidden layers of 64 units, no dropout.
+# Explained in optim-env notes, "Configs: models": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-models
 _target_: optim_env.jax_env.models.linear.MLP
 hidden_dims: [64, 64]
 dout: ${max:${dataset.num_classes},1}

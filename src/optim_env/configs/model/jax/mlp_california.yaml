@@ -1,6 +1,4 @@
-# Gorishniy et al. 2021 tuned MLP for California (blocks of Dropout(ReLU(Linear))).
-# Values from tabular-dl-revisiting-models output/california_housing/mlp/tuned/0.toml
-# (test RMSE 0.4942; paper mean over 15 seeds 0.499).
+# Explained in optim-env notes, "Configs: models": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-models
 _target_: optim_env.jax_env.models.linear.MLP
 hidden_dims: [510, 263, 363]
 dout: ${max:${dataset.num_classes},1}

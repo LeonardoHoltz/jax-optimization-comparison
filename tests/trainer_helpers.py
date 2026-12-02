@@ -25,6 +25,7 @@ def build_trainer(cls, tmp_path, X, y, n_train, **cfg):
         **cfg,
     })
     trainer.logger = logging.getLogger("test")
+    trainer.num_classes = trainer.cfg.dataset.num_classes
     trainer.writer = SummaryWriter(str(tmp_path))
     trainer.key = jax.random.PRNGKey(0)
     trainer.train_ds = XYDataset(X, y)

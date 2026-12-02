@@ -1,4 +1,4 @@
-# TabM paper's tuned MLP for churn (references/tabm_mlp.json).
+# Explained in optim-env notes, "Configs: models": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-models
 _target_: optim_env.jax_env.models.linear.MLP
 hidden_dims: [752, 752, 752, 752, 752, 752]
 dout: ${max:${dataset.num_classes},1}

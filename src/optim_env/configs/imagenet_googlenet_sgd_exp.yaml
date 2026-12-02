@@ -1,14 +1,10 @@
-# GoogLeNet on ImageNet with the original training recipe (optimizer/jax/step_decay_sgd.yaml).
-#   pixi run python src/optim_env/tools/train.py --config-name imagenet_googlenet_sgd_exp \
-#       dataset.root=/abs/path/imagenet-1k gpus=[0,1]
-# Not reproduced: Polyak averaging of the final weights, photometric distortions, and the
-# paper's 144-crop test; val numbers are single central crops.
+# Explained in optim-env notes, "Training setups": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#setups
 framework: jax
 method: SGD
 seed: 0
 learning_rate: 0.01
 weight_decay: 0.0002
-epochs: 60              # BVLC's released model: 2.4M iterations at batch 32
+epochs: 60
 eval_every: 1
 
 defaults:

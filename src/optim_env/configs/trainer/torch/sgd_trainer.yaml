@@ -1,1 +1,2 @@
+# Explained in optim-env notes, "Configs: trainers": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-trainers
 _target_: optim_env.torch_env.trainers.sgd_trainer.SGDTrainer

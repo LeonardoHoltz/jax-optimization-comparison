@@ -19,8 +19,9 @@ gpu_list=$(IFS=,; echo "${gpus[*]:-0}")
 
 case $method in
     sgd) args=(--config-name imagenet_googlenet_sgd_exp) ;;
-    snes) args=(--config-name imagenet_googlenet_ne_exp optimizer=jax/snes) ;;
-    eggroll|dust) args=(--config-name imagenet_googlenet_ne_exp optimizer=jax/$method) ;;
+    # Per-method learning rates; sources in the notes page, "Training setups".
+    snes) args=(--config-name imagenet_googlenet_ne_exp optimizer=jax/snes es_learning_rate=0.05) ;;
+    eggroll|dust) args=(--config-name imagenet_googlenet_ne_exp optimizer=jax/$method es_learning_rate=0.01) ;;
     *) echo "unknown method '$method' (sgd, snes, eggroll, dust)"; exit 1 ;;
 esac
 $TRAIN "${args[@]}" dataset.root="$IMAGENET_ROOT" "gpus=[$gpu_list]" "$@"

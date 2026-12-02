@@ -1,7 +1,4 @@
-# Same MLP architecture and paper-tuned hyperparameters as california_mlp_sgd_exp.yaml
-# (see model/jax/mlp_california.yaml for the source/citation). dataset.framework: torch
-# below is what makes the shared DataModule hand out torch tensors instead of jax arrays
-# (see datasets/default.py).
+# Explained in optim-env notes, "Configs: experiments": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-experiments
 framework: torch
 method: SGD
 seed: 0
@@ -21,4 +18,3 @@ defaults:
 
 dataset:
   framework: torch
-# It is recommended to sweep parameters through the scripts or command line

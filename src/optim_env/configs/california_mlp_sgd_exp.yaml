@@ -1,7 +1,4 @@
-# Reproduces (in JAX) the MLP baseline trained on California Housing from
-# Gorishniy et al. (2021), "Revisiting Deep Learning Models for Tabular Data",
-# using gradient-based optimizers. Default hyperparameters below are the paper's
-# tuned values for AdamW (see model/jax/mlp_california.yaml for the source).
+# Explained in optim-env notes, "Configs: experiments": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-experiments
 framework: jax
 method: SGD
 seed: 0
@@ -18,4 +15,3 @@ defaults:
   - optimizer: jax/adamw
   - loss: jax/mse
   - _self_
-# It is recommended to sweep parameters through the scripts or command line

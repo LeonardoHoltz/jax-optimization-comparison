@@ -1,4 +1,4 @@
-# MNIST image classification with a small CNN, trained by gradient descent (optax).
+# Explained in optim-env notes, "Configs: experiments": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-experiments
 framework: jax
 method: SGD
 seed: 0

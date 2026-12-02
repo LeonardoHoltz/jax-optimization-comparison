@@ -1,4 +1,4 @@
-# Reproduction study, neuroevolution arm. Same per-task settings as study_sgd.yaml.
+# Explained in optim-env notes, "Configs: experiments": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-experiments
 framework: jax
 method: NE
 seed: 0

@@ -1,5 +1,4 @@
-# Reproduction study, gradient arm. scripts/campaigns/reproduction_study.py sets the
-# dataset, model, loss and budget for each task.
+# Explained in optim-env notes, "Configs: experiments": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-experiments
 framework: jax
 method: SGD
 seed: 0

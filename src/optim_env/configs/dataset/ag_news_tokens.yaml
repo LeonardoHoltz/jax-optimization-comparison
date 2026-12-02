@@ -1,4 +1,4 @@
-# Token ids for models with an embedding layer (prepare_dataset.text writes the data).
+# Explained in optim-env notes, "Configs: datasets": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-datasets
 _target_: optim_env.datasets.text.TextDataModule
 name: ag_news
 features: tokens

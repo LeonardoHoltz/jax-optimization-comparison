@@ -1,5 +1,4 @@
-# Same architecture and paper-tuned hyperparameters as model/jax/mlp_california.yaml
-# (see that file for the source/citation).
+# Explained in optim-env notes, "Configs: models": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-models
 _target_: optim_env.torch_env.models.linear.MLP
 din: ${dataset.num_features}
 hidden_dims: [510, 263, 363]

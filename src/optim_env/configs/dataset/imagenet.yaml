@@ -1,6 +1,4 @@
-# ImageNet-1k in the Hugging Face parquet layout (ILSVRC/imagenet-1k). Set root to the
-# absolute path of the folder holding data/train-*.parquet, here or on the command line:
-#   dataset.root=/abs/path/imagenet-1k
+# Explained in optim-env notes, "Training setups": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#setups
 _target_: optim_env.datasets.imagenet.ImageNetDataModule
 name: imagenet
 root: /path/to/imagenet-1k
@@ -8,6 +6,6 @@ num_features: null
 num_classes: 1000
 train_size: 1281167
 batch_size: 32
-num_workers: 8          # JPEG-decoding processes; raise it if the GPUs wait on data
+num_workers: 8
 image_size: 224
 seed: ${seed}

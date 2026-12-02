@@ -1,3 +1,4 @@
+# Explained in optim-env notes, "Configs: optimizers": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-optimizers
 _target_: optax.adamw
 learning_rate: ${learning_rate}
 weight_decay: ${weight_decay}

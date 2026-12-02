@@ -1,7 +1,4 @@
-# Reproduction study (scripts/campaigns/reproduction_study.py). Per task and model
-# (paper, simple): gradient and each ES optimizer, untuned over 5 seeds and tuned
-# (20-trial search, then 5 seeds). "simple" reuses the paper model's untuned settings.
-
+# Explained in optim-env notes, "Configs: studies": https://claude.ai/artifact/3GdinvzWqwE3srJNEn7VaE#cfg-studies
 seeds: [0, 1, 2, 3, 4]
 hpo_seed: 0
 n_trials: 20
@@ -17,20 +14,12 @@ es_optimizers:
   - jax/particle_swarm
   - jax/simple_ga
   - jax/differential_evolution
-# fitness_batch_size: ES scores the whole population at once; above ~0.5M parameters
-# the full training set no longer fits in 8 GB, so those tasks score a random batch.
-# Full CMA-ES keeps a D x D covariance matrix; above this size it can't fit or run.
 cma_es_max_params: 7000
-# Combinations left out; listed in the report's Skipped sheet. The study ran on 20 GB
-# GPUs; on 8 GB, CR-FM-NES on churn/paper runs out of memory.
 skip:
-  # Chosen 2026-10-12: ~61 GPU hours for a 4.5M-weight model that ES can't be expected to train.
   sst2/paper/*: "skipped by choice: Kim CNN has 4.5M weights; ES would take ~61 GPU hours"
-  # DUST keeps no population of weight copies: ~0.85 s per generation, ~2.4 h for 5 seeds.
   sst2/paper/jax/dust: null
 
 tasks:
-  # ---- tabular: TabM data, splits and preprocessing; targets in references/tabm_mlp.json
   california:
     reference: {file: tabm_mlp.json, key: california}
     loss: jax/mse
@@ -67,8 +56,6 @@ tasks:
     sgd: {learning_rate: 0.0007119922227526061, weight_decay: 0.0012496869259842863, epochs: 1000, patience: 16, lr_min: 3.0e-5, lr_max: 1.0e-3}
     es: {generations: 1000, hpo_generations: 500, eval_every_gen: 10, fitness_batch_size: 4096, population_size_max: 96}
 
-  # ---- image: no published training recipe for these exact models, so the untuned
-  # gradient runs use common AdamW defaults.
   mnist:
     reference: {file: papers.yaml, key: mnist}
     loss: jax/cross_entropy
@@ -84,7 +71,6 @@ tasks:
     sgd: {learning_rate: 0.001, weight_decay: 0.0001, epochs: 100, patience: 10, lr_min: 1.0e-4, lr_max: 1.0e-2}
     es: {generations: 2000, hpo_generations: 1000, eval_every_gen: 50, fitness_batch_size: 256, population_size_max: 64}
 
-  # ---- text: "simple" is a linear model on averaged GloVe vectors.
   ag_news:
     reference: {file: papers.yaml, key: ag_news}
     loss: jax/cross_entropy
