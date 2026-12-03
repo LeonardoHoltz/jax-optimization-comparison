@@ -73,7 +73,7 @@ def search_space(args, method: str):
 
         def sample(trial):
             params = {
-                "optimizer.population_size": trial.suggest_int("population_size", 16, args.population_size_max, step=2),
+                "optimizer.population_size": trial.suggest_int("population_size", 16, args.population_size_max, step=args.population_size_step),
                 "init_std_multiplier": trial.suggest_float("init_std_multiplier", 0.1, 3.0, log=True),
             }
             if tunes_lr:
@@ -149,6 +149,8 @@ def main():
     parser.add_argument("--n-trials", type=int, default=20)
     parser.add_argument("--population-size-max", type=int, default=96,
                         help="NE only. Fitness runs the whole population at once, so lower this if trials run out of GPU memory.")
+    parser.add_argument("--population-size-step", type=int, default=2,
+                        help="NE only. Set it to population_chunk when one is used: DUST needs whole chunks.")
     parser.add_argument("--lr-min", type=float, default=3e-5, help="SGD only")
     parser.add_argument("--lr-max", type=float, default=1e-3, help="SGD only")
     parser.add_argument("--hpo-budget", type=int, default=100,

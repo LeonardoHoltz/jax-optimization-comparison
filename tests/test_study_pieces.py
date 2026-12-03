@@ -78,6 +78,7 @@ def test_hpo_best_params_map_back_to_overrides():
 
     class Args:
         optimizer, model, lr_min, lr_max, population_size_max = "jax/pgpe", "jax/mlp_small", 1e-4, 1e-2, 64
+        population_size_step = 2
 
     sgd = hpo.search_space(Args, "SGD")(optuna.trial.FixedTrial({"learning_rate": 1e-3, "weight_decay": 1e-4, "dropout": 0.2}))
     assert sgd == {"learning_rate": 1e-3, "weight_decay": 1e-4, "model.dropout": 0.2}
